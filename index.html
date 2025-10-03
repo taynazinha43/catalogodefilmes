@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    
+</body>
+</html>
+
+  <h1>catálogo de filmes</h1>
+
+  <form id="cadatro-filme">
+    <h2>Adicionar novo filmes</h2>
+    <div>
+        <label for=""título">título do filme:</label>
+        <input type=""text" id=""titulo" required>
+    </div>
+
+    </div>
+    <label for="sinopse">Sinopse:</label>
+    <textarea id="sinopse" required></textarea>
+    </div>
+
+    <button type=""submit">adicionar filme</button>
+    </form>
+
+    <hr>
+
+    <h2>Minha lista de filmes</h2>
+
+    <div id="lista-filmes">
+        <p>nenhum filme cadastrado ainda.</p>
+        </div>
+
+        <Script>
+            // 1. ARMAZENAMENTOS DE DADOS
+            // array global que irá guarda todos os filmes como objetos.
+            // ex: [{ titulo : 'filme X', sinopse: ´'sinopse Y' }]
+            const catalogo = [];
+
+            //2. CAPITURA DE ELEMENTOS DO DOM (document object model)
+            //capturamos os elementos HTML que vamos interagir, usando seus IDs.
+            const form = document.getElementById(' cadastro-filme');
+            const listafilmescontainer = document. getElementByYd('lista-filmes');
+
+            //----------------------------------------------------------------------
+            //FUNÇÂO DE REMOÇÂO
+            //----------------------------------------------------------------------
+            /**
+             * remover um filme do array de dados e do elemento HTML na tela.
+             * @param
+        
+
+  
