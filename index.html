@@ -3,318 +3,157 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Catálogo de Filmes - Busca por API</title>
-    
-    <link rel="stylesheet" href="style.css"> 
-    <style>
-        /* Estilos existentes e adicionais para melhor visualização */
-        #busca-filme {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 20px;
-            box-sizing: border-box;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            font-size: 16px;
-        }
-        .filme-card {
-            display: flex;
-            margin-bottom: 20px;
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
-        }
-        .filme-imagem {
-            width: 100px; 
-            height: 150px;
-            object-fit: cover;
-            margin-right: 15px;
-            border-radius: 4px;
-        }
-        .filme-info {
-            flex-grow: 1;
-        }
-        .nota {
-            margin: 5px 0;
-        }
-        .estrela {
-            font-size: 1.2em;
-            color: gray;
-        }
-        .cheia {
-            color: gold;
-        }
-        .metade {
-            color: orange; 
-        }
-        .vazia {
-            color: #ddd;
-        }
-
-        /* NOVOS ESTILOS PARA A BUSCA API */
-        #busca-api-container {
-            margin-bottom: 20px;
-            padding: 15px;
-            border: 1px solid #cce5ff;
-            background-color: #e6f2ff;
-            border-radius: 6px;
-        }
-        #busca-api-container input[type="text"] {
-            width: 70%;
-            padding: 8px;
-            margin-right: 10px;
-            border: 1px solid #c299ff;
-            border-radius: 4px;
-        }
-        #busca-api-container button {
-            padding: 8px 15px;
-            background-color: #9000ff;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        #resultado-api {
-            margin-top: 10px;
-            font-weight: bold;
-            color: #690e84;
-        }
-    </style>
+    <title>Catálogo de Filmes</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>𝒞𝒶𝓉𝒶́𝓁ℴℊℴ 𝒹ℯ ℱ𝒾𝓁𝓂ℯ𝓈</h1>
+
+    <h1>Catálogo de Filmes</h1>
     
-    <div id="busca-api-container">
-        <h2>Adicionar Filme por Busca</h2>
-        <input type="text" id="input-busca-api" placeholder="Digite o título do filme a buscar (Ex: The Matrix)">
-        <button id="btn-buscar-api">Buscar e Adicionar</button>
-        <p id="resultado-api"></p>
-    </div>
-    
-    <hr> <h2>ℳ𝒾𝓃𝒽𝒶 𝓁𝒾𝓈𝓉𝒶 𝒹ℯ 𝒻𝒾𝓁𝓂ℯ𝓈</h2>
-    <input type="text" id="busca-filme" placeholder="Filtre os filmes por título...">
-    <div id="lista-filmes">
-        <p id="mensagem-vazia" style="display: none;"></p>
-    </div>
+    <form id="cadastro-filme">
+        <h2>Adicionar Novo Filme (Busca por API)</h2>
+        <div>
+            <label for="titulo">Título do Filme:</label>
+            <input type="text" id="titulo" required>
+        </div>
+        <button type="submit">Buscar e Adicionar Filme</button>
+    </form>
+
     <hr>
-    
+
+    <h2>Minha Lista de Filmes</h2>
+    <div id="lista-filmes">
+        <p>Nenhum filme cadastrado ainda.</p>
+    </div>
+
     <script>
+        // Use sua chave da OMDB API aqui
+        const API_KEY = '72dcf75a'; 
+        let catalogo = JSON.parse(localStorage.getItem('catalogo')) || [];
 
-        const OMDb_API_KEY = '7753142b'
-'; 
-        const catalogo = [];
-
-        // Adiciona um filme de exemplo para iniciar
-        catalogo.push({
-            titulo: "Um Mistério de Cores",
-            imagemURL: "https://i.imgur.com/gK9u5lA.png", 
-            sinopse: "Um detetive obcecado por cores deve desvendar a verdade por trás de um crime em que a única pista é uma mancha de cor primária em uma tela vazia.",
-            diretor: "Ava Violeta",
-            duracao: 118, 
-            faixaEtaria: "14 anos",
-            ano: 2024, 
-            genero: "Suspense",
-            nota: 8.5,
-        });
-
-        // CAPTURA DE ELEMENTOS DO DOM (Gerais)
+        const form = document.getElementById('cadastro-filme');
+        const tituloInput = document.getElementById('titulo');
         const listaFilmesContainer = document.getElementById('lista-filmes');
-        const mensagemVazia = document.getElementById('mensagem-vazia');
-        const inputBuscaLocal = document.getElementById('busca-filme');
 
-        // CAPTURA DE ELEMENTOS DO DOM (Busca API)
-        const inputBuscaApi = document.getElementById('input-busca-api');
-        const btnBuscarApi = document.getElementById('btn-buscar-api');
-        const resultadoApi = document.getElementById('resultado-api');
-
-
-        // ====================================
-        // II. FUNÇÕES AUXILIARES
-        // ====================================
-
-        function gerarEstrelas(nota) {
-            const notaArredondada = Math.round(nota * 2) / 2;
-            let estrelasHtml = '';
-            for (let i = 1; i <= 5; i++) {
-                if (i <= notaArredondada) {
-                    estrelasHtml += '<span class="estrela cheia">★</span>';
-                } else if (i - 0.5 === notaArredondada) {
-                    estrelasHtml += '<span class="estrela metade">★</span>';
-                } else {
-                    estrelasHtml += '<span class="estrela vazia">★</span>';
-                }
-            }
-            estrelasHtml += `<span class="nota-valor"> (${nota.toFixed(1)}/10)</span>`;
-            return estrelasHtml;
+        // Salva no localStorage
+        function salvarCatalogo() {
+            localStorage.setItem('catalogo', JSON.stringify(catalogo));
         }
 
-        function formatarDuracao(minutos) {
-            const horas = Math.floor(minutos / 60);
-            const mins = minutos % 60;
-            return `${horas > 0 ? horas + 'h ' : ''}${mins > 0 ? mins + 'min' : (horas === 0 ? '0min' : '')}`.trim();
-        }
-
-        function removerFilme(tituloRemover) {
-            const index = catalogo.findIndex(filme => filme.titulo === tituloRemover);
-            if (index !== -1) {
-                catalogo.splice(index, 1);
-                renderizarCatalogo();
+        function removerFilme(indice, elementoDOM) {
+            catalogo.splice(indice, 1);
+            salvarCatalogo();
+            elementoDOM.remove();
+            if (catalogo.length === 0) {
+                listaFilmesContainer.innerHTML = '<p>Nenhum filme cadastrado ainda.</p>';
             }
         }
-        
-        // FUNÇÃO DE RENDERIZAÇÃO (Desenha o HTML)
-        function renderizarCatalogo() {
-            listaFilmesContainer.innerHTML = '';
-            
-            const termoBusca = inputBuscaLocal.value.toLowerCase().trim();
-            const filmesFiltrados = catalogo.filter(filme => 
-                filme.titulo.toLowerCase().includes(termoBusca)
-            );
-            
-            if (filmesFiltrados.length === 0) {
-                mensagemVazia.textContent = termoBusca ? 
-                    `Nenhum filme encontrado com o título "${termoBusca}".` : 
-                    "Nenhum filme cadastrado ainda.";
-                    
-                listaFilmesContainer.appendChild(mensagemVazia);
-                mensagemVazia.style.display = 'block';
-                return;
-            } else {
-                mensagemVazia.style.display = 'none';
+
+        function renderizarFilme(filme, indice) {
+            // Se for o primeiro item a ser adicionado, limpa a mensagem "Nenhum filme cadastrado"
+            if (catalogo.length === 1 && listaFilmesContainer.querySelector('p')) {
+                 listaFilmesContainer.innerHTML = '';
             }
 
-            filmesFiltrados.forEach((filme) => {
-                const filmeCard = document.createElement('div');
-                filmeCard.classList.add('filme-card');
-                
-                const duracaoFormatada = formatarDuracao(filme.duracao);
-                const estrelasHtml = gerarEstrelas(filme.nota); 
-                
-                filmeCard.innerHTML = `
-                    <img src="${filme.imagemURL}" alt="Poster do filme ${filme.titulo}" class="filme-imagem">
-                    <div class="filme-info">
-                        <h3>${filme.titulo} (${filme.ano})</h3>
-                        <p><strong>Diretor:</strong> ${filme.diretor}</p>
-                        <p><strong>Gênero:</strong> ${filme.genero} | <strong>Faixa Etária:</strong> ${filme.faixaEtaria}</p>
-                        <p><strong>Duração:</strong> ${duracaoFormatada}</p>
-                        
-                        <p class="nota"><strong>Nota:</strong> ${estrelasHtml}</p>
-                        
-                        <p><strong>Sinopse:</strong> ${filme.sinopse}</p>
-                        <button class="btn-remover">Remover</button>
-                    </div>
-                `;
-                
-                const btnRemover = filmeCard.querySelector('.btn-remover');
-                btnRemover.addEventListener('click', () => {
-                    removerFilme(filme.titulo); 
-                });
+            const filmeDiv = document.createElement('div');
+            filmeDiv.classList.add('filme-item');
 
-                listaFilmesContainer.appendChild(filmeCard);
+            const imagemPoster = document.createElement('img');
+            imagemPoster.src = filme.poster && filme.poster !== 'N/A'
+                ? filme.poster
+                : 'https://via.placeholder.com/100x150?text=Poster+Nao+Disponivel';
+            imagemPoster.alt = `Pôster do filme ${filme.titulo}`;
+            imagemPoster.classList.add('filme-poster');
+
+            const infoDiv = document.createElement('div');
+            infoDiv.classList.add('filme-info');
+
+            const tituloH3 = document.createElement('h3');
+            tituloH3.textContent = filme.titulo;
+
+            const sinopseP = document.createElement('p');
+            sinopseP.textContent = filme.sinopse || 'Sinopse não disponível.';
+
+            // NOVO: Link para o Trailer no YouTube
+            const trailerLink = document.createElement('a');
+            const termoBusca = encodeURIComponent(`${filme.titulo} trailer oficial`);
+            trailerLink.href = `https://www.youtube.com/results?search_query=${termoBusca}`;
+            trailerLink.target = '_blank';
+            trailerLink.textContent = '▶️ Ver Trailer (YouTube)';
+            trailerLink.classList.add('btn-trailer'); 
+
+            const removerBotao = document.createElement('button');
+            removerBotao.textContent = 'Remover';
+            removerBotao.classList.add('btn-remover');
+
+            removerBotao.addEventListener('click', () => {
+                // Usa findIndex para encontrar o item correto, evitando problemas de ordenação
+                const indiceAtual = catalogo.findIndex(f => f.titulo === filme.titulo); 
+                if (indiceAtual > -1) removerFilme(indiceAtual, filmeDiv);
             });
+
+            infoDiv.appendChild(tituloH3);
+            infoDiv.appendChild(sinopseP);
+            infoDiv.appendChild(trailerLink); // Adiciona o link do trailer
+            infoDiv.appendChild(removerBotao);
+
+            filmeDiv.appendChild(imagemPoster);
+            filmeDiv.appendChild(infoDiv);
+
+            listaFilmesContainer.appendChild(filmeDiv);
         }
 
-        // ====================================
-        // III. FUNÇÕES DE BUSCA API OMDb
-        // ====================================
+        async function adicionarFilme(evento) {
+            evento.preventDefault();
+            const titulo = tituloInput.value.trim();
+            if (!titulo) return;
 
-        async function buscarFilmeOMDb() {
-            const tituloBusca = inputBuscaApi.value.trim();
-            resultadoApi.textContent = ''; 
-            
-            if (!tituloBusca) {
-                resultadoApi.textContent = "Digite o título do filme.";
-                return;
-            }
-            
-            // Verifica se o filme já existe no catálogo local
-            if (catalogo.some(filme => filme.titulo.toLowerCase() === tituloBusca.toLowerCase())) {
-                resultadoApi.textContent = `⚠️ O filme "${tituloBusca}" já está na sua lista.`;
-                return;
-            }
-
-            resultadoApi.textContent = "Buscando...";
-            btnBuscarApi.disabled = true;
+            // Busca na OMDB API
+            const url = `https://www.omdbapi.com/?apikey=${API_KEY}&t=${encodeURIComponent(titulo)}&lang=pt`;
 
             try {
-                const url = `https://www.omdbapi.com/?t=${encodeURIComponent(tituloBusca)}&apikey=${OMDb_API_KEY}`;
-                const response = await fetch(url);
-                const dados = await response.json();
+                const resposta = await fetch(url);
+                const dadosDoFilme = await resposta.json();
 
-                if (dados.Response === "True") {
-                    
-                    const duracaoMinutos = dados.Runtime.match(/\d+/) ? parseInt(dados.Runtime.match(/\d+/)[0]) : 0;
-                    
-                    let notaOmdb = 0;
-                    if (dados.imdbRating && dados.imdbRating !== 'N/A') {
-                        notaOmdb = parseFloat(dados.imdbRating);
-                    } else if (dados.Ratings && dados.Ratings.length > 0) {
-                        const rating = dados.Ratings.find(r => r.Source.includes('Internet Movie Database'));
-                        if (rating) {
-                             // Tenta parsear a nota (geralmente X/10 ou X.X)
-                            notaOmdb = parseFloat(rating.Value.split('/')[0]) || parseFloat(rating.Value);
-                        }
+                if (dadosDoFilme.Response === "True") {
+                    // Verifica se o filme já existe (opcional, mas bom para evitar duplicatas)
+                    if (catalogo.some(f => f.titulo === dadosDoFilme.Title)) {
+                         alert(`O filme "${dadosDoFilme.Title}" já está no seu catálogo.`);
+                         form.reset();
+                         return;
                     }
 
-                    // Mapeamento dos dados para o formato do seu catálogo
-                    const novoFilmeOmdb = {
-                        titulo: dados.Title,
-                        imagemURL: dados.Poster !== 'N/A' ? dados.Poster : 'https://via.placeholder.com/100x150?text=Sem+Poster', 
-                        sinopse: dados.Plot !== 'N/A' ? dados.Plot : 'Sinopse não disponível.',
-                        diretor: dados.Director !== 'N/A' ? dados.Director : 'Desconhecido',
-                        duracao: duracaoMinutos, 
-                        // Mapeia faixa etária do OMDb (ex: "PG-13", "R") para algo mais legível ou mantém
-                        faixaEtaria: dados.Rated !== 'N/A' ? dados.Rated : 'Livre', 
-                        ano: parseInt(dados.Year), 
-                        genero: dados.Genre.split(', ')[0] || 'Outro', 
-                        nota: notaOmdb,
+                    const novoFilme = {
+                        titulo: dadosDoFilme.Title,
+                        sinopse: dadosDoFilme.Plot,
+                        poster: dadosDoFilme.Poster
                     };
 
-                    catalogo.push(novoFilmeOmdb);
-                    renderizarCatalogo();
-                    
-                    resultadoApi.textContent = `✅ Filme "${dados.Title}" adicionado com sucesso!`;
-                    inputBuscaApi.value = ''; 
-                    
+                    catalogo.push(novoFilme);
+                    salvarCatalogo();
+                    renderizarFilme(novoFilme, catalogo.length - 1);
                 } else {
-                    resultadoApi.textContent = `❌ Filme não encontrado: ${dados.Error || 'Erro desconhecido.'}`;
+                    alert(`Filme não encontrado: "${titulo}". Verifique o nome.`);
                 }
-            } catch (error) {
-                console.error("Erro ao buscar filme na OMDb API:", error);
-                resultadoApi.textContent = "⚠️ Erro de conexão ou na API.";
-            } finally {
-                btnBuscarApi.disabled = false;
+            } catch (erro) {
+                alert('Erro ao buscar o filme na API. Verifique sua conexão ou chave de API.');
+                console.error('Erro:', erro);
+            }
+
+            form.reset();
+        }
+
+        // Recarregar lista ao abrir a página
+        function carregarCatalogo() {
+            if (catalogo.length > 0) {
+                listaFilmesContainer.innerHTML = '';
+                catalogo.forEach((filme, i) => renderizarFilme(filme, i));
             }
         }
-       
-        
-        // ====================================
-        // V. EVENT LISTENERS
-        // ====================================
-        
-        // 1. Busca Local (Filtro)
-        inputBuscaLocal.addEventListener('input', renderizarCatalogo); 
 
-        // 2. Busca API (Botão e Enter)
-        btnBuscarApi.addEventListener('click', buscarFilmeOMDb);
-        inputBuscaApi.addEventListener('keypress', (event) => {
-            if (event.key === 'Enter') {
-                event.preventDefault(); 
-                buscarFilmeOMDb();
-            }
-        });
-
-        // 3. Cadastro Manual (Usando a função separada)
-        formManual.addEventListener('submit', handleCadastroManual);
-        
-        // ====================================
-        // VI. RENDERIZAÇÃO INICIAL
-        // ====================================
-        
-        renderizarCatalogo();
+        form.addEventListener('submit', adicionarFilme);
+        carregarCatalogo();
     </script>
-
 
 </body>
 </html>
